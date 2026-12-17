@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>How Robots Drive Sideways</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 740px;
+      margin: 36px auto;
+      padding: 0 20px;
+      line-height: 1.5;
+      color: #222;
+      background: #fafafa;
+    }
+    h1 {
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: #555;
+      margin-top: 0;
+      margin-bottom: 18px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border: 1px solid #bbb;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .tab-btn.active {
+      background: #222;
+      color: #fff;
+      border-color: #222;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    h2 {
+      margin-top: 0;
+    }
+    .arena {
+      position: relative;
+      height: 190px;
+      background: #f0f0f0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin: 14px 0;
+      overflow: hidden;
+    }
+    .live-arena {
+      position: relative;
+      height: 300px;
+      background: #efefef;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      margin: 14px 0;
+      overflow: hidden;
+    }
+    .bot {
+      position: absolute;
+      width: 64px;
+      height: 74px;
+      background: #2b2b2b;
+      border-radius: 6px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      transition: transform 0.25s ease, left 0.25s ease, top 0.25s ease;
+    }
+    .live-bot {
+      position: absolute;
+      width: 64px;
+      height: 74px;
+      background: #2b2b2b;
+      border-radius: 6px;
+      left: 0;
+      top: 0;
+      transform-origin: center center;
+    }
+    .front-mark {
+      width: 16px;
+      height: 5px;
+      background: #4caf50;
+      border-radius: 2px;
+      margin: 4px auto 0;
+    }
+    .wheel {
+      position: absolute;
+      width: 14px;
+      height: 24px;
+      background: #666;
+      border: 1px solid #111;
+      border-radius: 3px;
+    }
+    .tl { top: 6px; left: -10px; }
+    .tr { top: 6px; right: -10px; }
+    .bl { bottom: 6px; left: -10px; }
+    .br { bottom: 6px; right: -10px; }
+
+    .mecanum-skin .tl, .mecanum-skin .br {
+      background: repeating-linear-gradient(
+        45deg, #555, #555 4px, #c8742c 4px, #c8742c 7px
+      );
+    }
+    .mecanum-skin .tr, .mecanum-skin .bl {
+      background: repeating-linear-gradient(
+        -45deg, #555, #555 4px, #c8742c 4px, #c8742c 7px
+      );
+    }
+
+    .swerve-wheel {
+      position: absolute;
+      width: 12px;
+      height: 22px;
+      background: #2196f3;
+      border: 1px solid #0b4f8c;
+      border-radius: 3px;
+    }
+    .s-tl { top: 6px; left: -8px; }
+    .s-tr { top: 6px; right: -8px; }
+    .s-bl { bottom: 6px; left: -8px; }
+    .s-br { bottom: 6px; right: -8px; }
+
+    .arrow {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 4px;
+      background: #e53935;
+      transform-origin: 0 50%;
+      border-radius: 2px;
+      display: none;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    button {
+      padding: 6px 12px;
+      border: 1px solid #bbb;
+      background: #fff;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #eee;
+    }
+    button.active {
+      background: #222;
+      color: #fff;
+      border-color: #222;
+    }
+    .slider-row {
+      margin: 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-row label {
+      width: 140px;
+      font-size: 14px;
+    }
+    .note {
+      font-size: 14px;
+      color: #444;
+      background: #f5f5f5;
+      padding: 10px 12px;
+      border-radius: 5px;
+      margin-top: 12px;
+    }
+    .arena-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 600px) {
+      .arena-info {
+        grid-template-columns: 1fr;
+      }
+    }
+    .box {
+      background: #f7f7f7;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    .box h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+    .box ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+    kbd {
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th {
+      background: #f2f2f2;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Why Some Robots Can Drive Sideways</h1>
+  <p class="subtitle">By Aaryan Vishnupurikar</p>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="explorableTab">Explorable</button>
+    <button class="tab-btn" data-tab="arenaTab">Arena</button>
+  </div>
+
+  <!-- EXPLORABLE TAB -->
+  <div id="explorableTab" class="tab-panel active">
+    <section>
+      <h2>1. Tank / Car Drive</h2>
+      <p>regular wheels only roll forward and backward. if you want to go left or right, the whole robot has to turn first, kind of like a normal car.</p>
+
+      <div class="arena">
+        <div class="bot" id="tankBot">
+          <div class="front-mark"></div>
+          <div class="wheel tl"></div>
+          <div class="wheel tr"></div>
+          <div class="wheel bl"></div>
+          <div class="wheel br"></div>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <label for="tankLeft">left wheels: <span id="tankLeftVal">0</span></label>
+        <input type="range" id="tankLeft" min="-1" max="1" step="1" value="0">
+      </div>
+      <div class="slider-row">
+        <label for="tankRight">right wheels: <span id="tankRightVal">0</span></label>
+        <input type="range" id="tankRight" min="-1" max="1" step="1" value="0">
+      </div>
+      <div class="controls">
+        <button id="tankReset">reset</button>
+      </div>
+
+      <div class="note" id="tankNote">both sides are stopped right now. try putting left at 1 and right at -1 to spin in place.</div>
+    </section>
+
+    <section>
+      <h2>2. Mecanum Drive</h2>
+      <p>mecanum wheels have little rollers stuck on them at 45 degree angles. when you spin certain wheels in opposite directions, the forward and backward pushes cancel out and you just slide sideways.</p>
+
+      <div class="arena">
+        <div class="bot mecanum-skin" id="mecBot">
+          <div class="front-mark"></div>
+          <div class="wheel tl"></div>
+          <div class="wheel tr"></div>
+          <div class="wheel bl"></div>
+          <div class="wheel br"></div>
+          <div class="arrow" id="mecArrow"></div>
+        </div>
+      </div>
+
+      <div class="controls" id="mecButtons">
+        <button data-mode="stop" class="active">stop</button>
+        <button data-mode="forward">forward</button>
+        <button data-mode="right">strafe right</button>
+        <button data-mode="left">strafe left</button>
+        <button data-mode="diag">diagonal</button>
+        <button data-mode="spin">spin</button>
+      </div>
+
+      <div class="note" id="mecNote">click a direction to see which way each wheel spins.</div>
+    </section>
+
+    <section>
+      <h2>3. Swerve Drive</h2>
+      <p>swerve skips the weird rollers completely and puts every wheel on its own spinning pod. that way every wheel can point wherever you want, so you can drive sideways and spin at the exact same time.</p>
+
+      <div class="arena">
+        <div class="bot" id="swerveBot">
+          <div class="front-mark"></div>
+          <div class="swerve-wheel s-tl" id="swTL"></div>
+          <div class="swerve-wheel s-tr" id="swTR"></div>
+          <div class="swerve-wheel s-bl" id="swBL"></div>
+          <div class="swerve-wheel s-br" id="swBR"></div>
+          <div class="arrow" id="swerveArrow"></div>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <label for="swerveAngle">drive angle: <span id="swerveAngleVal">0</span>°</label>
+        <input type="range" id="swerveAngle" min="0" max="360" value="0">
+      </div>
+      <div class="slider-row">
+        <label for="swerveSpin">spin: <span id="swerveSpinVal">0</span></label>
+        <input type="range" id="swerveSpin" min="-1" max="1" step="0.1" value="0">
+      </div>
+
+      <div class="note" id="swerveNote">move the drive angle slider to point all four pods the same way. add spin to tilt them into a circle.</div>
+    </section>
+
+    <section>
+      <h2>Application: VEX, FTC, and FRC</h2>
+      <p>all three of these show up in school robotics comps, mostly depending on motor limits, how much money a team has, and the rules for that year's game.</p>
+
+      <table>
+        <tr>
+          <th>program</th>
+          <th>most common drivetrain</th>
+          <th>why teams use it</th>
+        </tr>
+        <tr>
+          <td>vex v5</td>
+          <td>tank drive</td>
+          <td>it's strong and hard to push around from the sides. you also only get 88 watts on ur bot, so most teams skip complicated drivetrains unless the game really needs strafing.</td>
+        </tr>
+        <tr>
+          <td>ftc</td>
+          <td>mecanum drive</td>
+          <td>the robots are smaller (18x18 inches) and need to line up fast to score. mecanum lets you slide sideways using just 4 motors with no extra steering, and its also (kind of) easy to set up.</td>
+        </tr>
+        <tr>
+          <td>frc</td>
+          <td>swerve drive (and tank for newer teams)</td>
+          <td>frc bots are huge and need to be fast, so you need to dodge defense. swerve gives better grip than mecanum rollers, which slide around if someone hits you.</td>
+        </tr>
+      </table>
+    </section>
+  </div>
+
+  <!--Arena Section-->
+  <div id="arenaTab" class="tab-panel">
+    <section>
+      <h2>Test Arena</h2>
+      <p>pick a drivetrain below and drive it around to feel how different each one is.</p>
+
+      <div class="controls" id="modeSelect">
+        <button data-drive="tank" class="active">tank</button>
+        <button data-drive="mecanum">mecanum</button>
+        <button data-drive="swerve">swerve</button>
+        <button id="centerBot">center robot</button>
+      </div>
+
+      <div class="live-arena" id="liveArena">
+        <div class="live-bot" id="liveBot">
+          <div class="front-mark"></div>
+          <div class="wheel tl" id="liveWTL"></div>
+          <div class="wheel tr" id="liveWTR"></div>
+          <div class="wheel bl" id="liveWBL"></div>
+          <div class="wheel br" id="liveWBR"></div>
+        </div>
+      </div>
+
+      <div class="note" id="arenaStatus">mode: tank, use w and s to go forward or back, and a and d to turn left or right.</div>
+
+      <div class="arena-info">
+        <div class="box">
+          <h3>Instructions</h3>
+          <ul>
+            <li>pick a mode above (tank, mecanum, or swerve).</li>
+            <li>click anywhere on the page if the keys aren't working, then hold them to drive.</li>
+            <li>the green strip on top is the front of the robot.</li>
+            <li>hit center robot anytime to put it back in the middle.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Keybinds</h3>
+          <ul>
+            <li>tank: <kbd>w</kbd> forward, <kbd>s</kbd> backward, <kbd>a</kbd> turn left, <kbd>d</kbd> turn right.</li>
+            <li>mecanum: <kbd>w</kbd> <kbd>a</kbd> <kbd>s</kbd> <kbd>d</kbd> to move and strafe, <kbd>q</kbd> / <kbd>e</kbd> to turn left/right.</li>
+            <li>swerve: <kbd>w</kbd> <kbd>a</kbd> <kbd>s</kbd> <kbd>d</kbd> to move and strafe, <kbd>q</kbd> / <kbd>e</kbd> to turn left/right.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // tab switching
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        tabPanels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    //tank explorable
+    const tankLeft = document.getElementById("tankLeft");
+    const tankRight = document.getElementById("tankRight");
+    const tankLeftVal = document.getElementById("tankLeftVal");
+    const tankRightVal = document.getElementById("tankRightVal");
+    const tankBot = document.getElementById("tankBot");
+    const tankNote = document.getElementById("tankNote");
+    const tankReset = document.getElementById("tankReset");
+
+    function updateTank() {
+      const l = Number(tankLeft.value);
+      const r = Number(tankRight.value);
+      tankLeftVal.textContent = l;
+      tankRightVal.textContent = r;
+
+      let deg = 0;
+      let moveY = 0;
+
+      if (l === r && l !== 0) {
+        moveY = l * -35;
+        tankNote.textContent = l > 0 ? "both sides forward, so it goes straight ahead." : "both sides backward, so it reverses straight back.";
+      } else if (l === -r && l !== 0) {
+        deg = l > 0 ? 45 : -45;
+        tankNote.textContent = "opposite directions, so it just spins in place instead of going sideways.";
+      } else if (l !== r) {
+        deg = (l - r) * 28;
+        moveY = (l + r) * -18;
+        tankNote.textContent = "one side is going faster than the other, so it curves.";
+      } else {
+        tankNote.textContent = "both sides are stopped right now. try putting left at 1 and right at -1 to spin in place.";
+      }
+
+      tankBot.style.transform = `translate(-50%, calc(-50% + ${moveY}px)) rotate(${deg}deg)`;
+    }
+
+    tankLeft.addEventListener("input", updateTank);
+    tankRight.addEventListener("input", updateTank);
+    tankReset.addEventListener("click", () => {
+      tankLeft.value = 0;
+      tankRight.value = 0;
+      updateTank();
+    });
+
+    //mecanum explorable
+    const mecBot = document.getElementById("mecBot");
+    const mecArrow = document.getElementById("mecArrow");
+    const mecNote = document.getElementById("mecNote");
+    const mecButtons = document.querySelectorAll("#mecButtons button");
+
+    const mecModes = {
+      stop:    { x: 0,   y: 0,   rot: 0,  arrow: null, text: "click a direction to see which way each wheel spins." },
+      forward: { x: 0,   y: -35, rot: 0,  arrow: -90,  text: "fl+, fr+, bl+, br+: all the wheels push forward together." },
+      right:   { x: 70,  y: 0,   rot: 0,  arrow: 0,    text: "fl+, fr-, bl-, br+: forward and backward cancel out, so it slides right." },
+      left:    { x: -70, y: 0,   rot: 0,  arrow: 180,  text: "fl-, fr+, bl+, br-: the other roller pair cancels out, so it slides left." },
+      diag:    { x: 55,  y: -32, rot: 0,  arrow: -30,  text: "fl+, fr 0, bl 0, br+: only one diagonal pair spins, so it moves diagonally." },
+      spin:    { x: 0,   y: 0,   rot: 45, arrow: null, text: "fl+, fr-, bl+, br-: left side forward and right side back, so it spins like tank." }
+    };
+
+    mecButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mecButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const m = mecModes[btn.dataset.mode];
+        mecBot.style.transform = `translate(calc(-50% + ${m.x}px), calc(-50% + ${m.y}px)) rotate(${m.rot}deg)`;
+        mecNote.textContent = m.text;
+        if (m.arrow === null) {
+          mecArrow.style.display = "none";
+        } else {
+          mecArrow.style.display = "block";
+          mecArrow.style.transform = `rotate(${m.arrow}deg)`;
+        }
+      });
+    });
+
+    // swerve explorable
+    const swerveAngle = document.getElementById("swerveAngle");
+    const swerveSpin = document.getElementById("swerveSpin");
+    const swerveAngleVal = document.getElementById("swerveAngleVal");
+    const swerveSpinVal = document.getElementById("swerveSpinVal");
+    const swerveArrow = document.getElementById("swerveArrow");
+    const swerveNote = document.getElementById("swerveNote");
+
+    const swTL = document.getElementById("swTL");
+    const swTR = document.getElementById("swTR");
+    const swBL = document.getElementById("swBL");
+    const swBR = document.getElementById("swBR");
+
+    function updateSwerve() {
+      const angle = Number(swerveAngle.value);
+      const spin = Number(swerveSpin.value);
+      swerveAngleVal.textContent = angle;
+      swerveSpinVal.textContent = spin.toFixed(1);
+
+      const rad = (angle - 90) * (Math.PI / 180);
+      const vx = Math.cos(rad);
+      const vy = Math.sin(rad);
+
+      const pods = [
+        { el: swTL, rx: -1, ry: -1 },
+        { el: swTR, rx:  1, ry: -1 },
+        { el: swBL, rx: -1, ry:  1 },
+        { el: swBR, rx:  1, ry:  1 }
+      ];
+
+      pods.forEach((p) => {
+        const px = vx + (-p.ry * spin);
+        const py = vy + ( p.rx * spin);
+        const deg = Math.atan2(py, px) * (180 / Math.PI) + 90;
+        p.el.style.transform = `rotate(${deg}deg)`;
+      });
+
+      swerveArrow.style.display = "block";
+      swerveArrow.style.transform = `rotate(${angle - 90}deg)`;
+
+      if (Math.abs(spin) > 0.05) {
+        swerveNote.textContent = "driving and spinning at once, so every wheel pod points its own way.";
+      } else {
+        swerveNote.textContent = `just driving straight at ${angle} degrees, so all four pods stay lined up.`;
+      }
+    }
+
+    swerveAngle.addEventListener("input", updateSwerve);
+    swerveSpin.addEventListener("input", updateSwerve);
+    updateSwerve();
+
+    //live arena
+    const liveArena = document.getElementById("liveArena");
+    const liveBot = document.getElementById("liveBot");
+    const arenaStatus = document.getElementById("arenaStatus");
+    const modeButtons = document.querySelectorAll("#modeSelect button[data-drive]");
+    const centerBotBtn = document.getElementById("centerBot");
+
+    const liveWheels = [
+      { el: document.getElementById("liveWTL"), rx: -1, ry: -1 },
+      { el: document.getElementById("liveWTR"), rx:  1, ry: -1 },
+      { el: document.getElementById("liveWBL"), rx: -1, ry:  1 },
+      { el: document.getElementById("liveWBR"), rx:  1, ry:  1 }
+    ];
+
+    let driveMode = "tank";
+    let botX = 0;
+    let botY = 0;
+    let botAngle = 0;
+    const keys = {};
+
+    function resetBotPos() {
+      const aw = liveArena.clientWidth || 680;
+      const ah = liveArena.clientHeight || 300;
+      botX = aw / 2 - 32;
+      botY = ah / 2 - 37;
+      botAngle = 0;
+      renderLiveBot(0, 0, 0);
+    }
+
+    function applyWheelVisuals(fwd, strafe, turn) {
+      liveBot.classList.toggle("mecanum-skin", driveMode === "mecanum");
+      liveWheels.forEach((w) => {
+        if (driveMode === "swerve") {
+          const px = strafe - w.ry * turn;
+          const py = -fwd + w.rx * turn;
+          if (Math.hypot(px, py) > 0.05) {
+            const podDeg = Math.atan2(py, px) * (180 / Math.PI) + 90;
+            w.el.style.transform = `rotate(${podDeg}deg)`;
+          } else {
+            w.el.style.transform = "rotate(0deg)";
+          }
+        } else {
+          w.el.style.transform = "rotate(0deg)";
+        }
+      });
+    }
+
+    function renderLiveBot(fwd, strafe, turn) {
+      const aw = liveArena.clientWidth || 680;
+      const ah = liveArena.clientHeight || 300;
+      const pad = 16;
+      botX = Math.max(pad, Math.min(aw - 64 - pad, botX));
+      botY = Math.max(pad, Math.min(ah - 74 - pad, botY));
+
+      liveBot.style.left = botX + "px";
+      liveBot.style.top = botY + "px";
+      liveBot.style.transform = `rotate(${botAngle}deg)`;
+      applyWheelVisuals(fwd, strafe, turn);
+    }
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        driveMode = btn.dataset.drive;
+        if (driveMode === "tank") {
+          arenaStatus.textContent = "mode: tank, use w and s to go forward or back, and a and d to turn left or right.";
+        } else if (driveMode === "mecanum") {
+          arenaStatus.textContent = "mode: mecanum, use w a s d to move and strafe, and q and e to turn.";
+        } else {
+          arenaStatus.textContent = "mode: swerve, use w a s d to move and strafe, and q and e to turn.";
+        }
+      });
+    });
+
+    centerBotBtn.addEventListener("click", resetBotPos);
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (["w", "a", "s", "d", "q", "e"].includes(k)) {
+        if (document.getElementById("arenaTab").classList.contains("active")) {
+          e.preventDefault();
+        }
+        keys[k] = true;
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function stepArena() {
+      if (document.getElementById("arenaTab").classList.contains("active")) {
+        const speed = 3.2;
+        const turnSpeed = 3.0;
+        let fwd = 0;
+        let strafe = 0;
+        let turn = 0;
+
+        if (driveMode === "tank") {
+          if (keys["w"]) fwd += 1;
+          if (keys["s"]) fwd -= 1;
+          if (keys["a"]) turn -= 1;
+          if (keys["d"]) turn += 1;
+
+          botAngle += turn * turnSpeed;
+          const rad = (botAngle - 90) * (Math.PI / 180);
+          botX += Math.cos(rad) * fwd * speed;
+          botY += Math.sin(rad) * fwd * speed;
+        } else {
+          if (keys["w"]) fwd += 1;
+          if (keys["s"]) fwd -= 1;
+          if (keys["a"]) strafe -= 1;
+          if (keys["d"]) strafe += 1;
+          if (keys["q"]) turn -= 1;
+          if (keys["e"]) turn += 1;
+
+          botX += strafe * speed;
+          botY -= fwd * speed;
+          botAngle += turn * turnSpeed;
+        }
+
+        renderLiveBot(fwd, strafe, turn);
+      }
+      requestAnimationFrame(stepArena);
+    }
+
+    resetBotPos();
+    requestAnimationFrame(stepArena);
+  </script>
+
+</body>
+</html>
