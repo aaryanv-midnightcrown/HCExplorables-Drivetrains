@@ -1,1 +1,2 @@
-# HCExplorables-Drivetrains
+# HCExplorables-Drivetrains 
+An interactive web explorable that shows how different robot drivetrains move and why some can slide sideways without turning first(mecanum and swerve). It walks through tank drive, mecanum drive with 45-degree rollers, and swerve drive with wheel pods, and which ones VEX, FTC, and FRC use and for what purposes. I've also included an Arena tab where you can switch modes and drive each type of robot around with your keyboard.
